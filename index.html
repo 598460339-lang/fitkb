@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>FitKB — 按大小压缩图片</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  --ink:#1c2038;--text:#576078;--paper:white;--bg:#f6f7fc;--field:#f6f6fc;--line:#e1e3ef;
+  --brand:#6841e7;--accent:#623bda;--soft:#efebff;--ok:#087458;--warn:#bc333d;--dash:#c5bcf2;
+  --shadow:0 6px 24px #24255507,0 1px 3px #25245505;
+}
+:root.dark{
+  color-scheme:dark;--ink:#f2f2ff;--text:#b4b8d2;--paper:#212338;--bg:#161828;--field:#191c30;
+  --line:#393d57;--accent:#bcacff;--soft:#38315b;--ok:#6ee6bc;--warn:#ff9ca5;--dash:#7267a1;
+}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+button,select,input{font:inherit;color:inherit;min-width:0}
+button,select{cursor:pointer}
+button,a{touch-action:manipulation}
+button{display:inline-flex;gap:8px;align-items:center;justify-content:center;border:0;background:none;padding:0;font-weight:600;border-radius:10px;transition:background .16s,color .16s,transform .16s}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{cursor:default;opacity:.48}
+button:hover:not(:disabled),a:hover{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+[hidden]{display:none!important}
+svg.i{width:19px;height:19px;flex:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8;fill:none}
+header{background:var(--paper);border-bottom:1px solid var(--line)}
+.wrap{width:min(1080px,92%);margin:auto}
+nav,.row,.brand,.tools,.trust,.actions{display:flex;align-items:center;gap:12px}
+nav,.row{justify-content:space-between}
+nav{height:76px}
+.brand{font:bold 26px/1 Arial,sans-serif;letter-spacing:-1.1px;gap:10px}
+.brand svg{width:36px;height:36px}
+.tools,.muted,footer{color:var(--text);font-size:14px}
+.trust{gap:6px;color:var(--ok)}
+.divider{height:18px;width:1px;background:var(--line);margin:0 6px}
+.icon{width:36px;height:36px;color:var(--text);flex:none}
+.icon:hover:not(:disabled){background:var(--soft)}
+.intro{margin:49px 0 30px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(30px,3.3vw,42px);letter-spacing:-.045em;line-height:1.35}
+h1 span{position:relative;color:var(--accent);white-space:nowrap}
+h1 svg{width:100%;position:absolute;left:0;bottom:-7px;height:12px;z-index:-1}
+.intro p{margin-top:12px;color:var(--text);font-size:16px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 362px;gap:24px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);min-width:0}
+.stage{display:flex;flex-direction:column;padding:14px}
+#pick{flex:1;min-height:420px;display:flex;align-items:center;justify-content:center;text-align:center;flex-direction:column;gap:10px;background:radial-gradient(circle at center,var(--paper) 20%,transparent 82%),radial-gradient(var(--line) .9px,transparent 1px) 0 0/18px 18px,var(--field);border-radius:14px;border:2px dashed var(--dash);cursor:pointer;padding:20px}
+.drag .stage{outline:3px solid var(--brand)}
+#pick:hover,.drag #pick{border-color:var(--accent)}
+.art{width:min(240px,80%);margin-bottom:4px}
+h2{font-size:19px;letter-spacing:-.02em;display:flex;align-items:center;gap:9px}
+#pick h2{font-size:21px}
+.primary,.secondary{padding:0 21px;min-height:46px}
+.primary{background:var(--brand);color:white;box-shadow:0 3px 7px #643be91a}
+.primary:hover:not(:disabled){background:#5630cf;color:white}
+.secondary{background:var(--soft);color:var(--accent)}
+.secondary:hover:not(:disabled){box-shadow:inset 0 0 0 1px currentColor}
+#browse{margin:13px 0 4px;min-width:162px}
+.simple{font-size:14px;color:var(--accent);padding:6px;gap:5px}
+.simple:hover:not(:disabled){text-decoration:underline}
+.settings{padding:25px 26px;display:flex;flex-direction:column;gap:19px}
+#custom{margin-top:12px}
+#custom label{flex:1;font-size:13px;color:var(--text)}
+#custom input{display:block;padding:0 9px;height:39px;margin-top:5px}
+.settings h2 svg{color:var(--accent)}
+#reset{font-size:13px;color:var(--text);gap:5px}
+#reset svg{width:15px}
+label,.label{display:block;font-weight:600;margin-bottom:8px;font-size:14px}
+.size,select{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--paper);height:44px;padding:0 13px}
+.size{display:flex;align-items:center;color:var(--text);height:51px}
+.size:focus-within{outline:2px solid var(--accent)}
+#limit{border:0;outline:0;background:transparent;width:100%;font-weight:650;font-size:22px;color:var(--ink)}
+#limit:invalid{color:var(--warn)}
+.group{display:flex;gap:8px}
+.group button{background:var(--field);border:1px solid var(--line);font-size:14px;height:38px;flex:1;border-radius:9px}
+#presets{margin-top:10px}
+#presets button{height:34px;font-size:13px}
+.group button[aria-pressed=true]{color:var(--accent);background:var(--soft);border-color:var(--accent)}
+small{font-size:13px;display:block;color:var(--text);margin-top:6px}
+.warn,#error{color:var(--warn)}
+#start{margin-top:auto}
+footer{display:flex;align-items:center;justify-content:space-between;padding:22px 2px 30px}
+a,footer button{color:inherit;display:inline-flex;align-items:center;gap:7px;text-decoration:none;font-weight:500}
+#queue{padding:8px 9px;display:flex;flex-direction:column;flex:1;min-width:0}
+#list{list-style:none;margin:12px 0;padding:0;overflow-y:auto;max-height:390px;min-height:160px;flex:1}
+li.item{display:flex;align-items:center;gap:12px;padding:15px 0;border-top:1px solid var(--line)}
+.thumb{width:64px;height:64px;object-fit:cover;background:var(--field);border-radius:10px;flex:none}
+.thumb:not([src]){visibility:hidden}
+.info{flex:1;min-width:0;font-size:14px}
+.info b{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.good{font-weight:600;color:var(--ok)}
+.actions{gap:2px;flex-wrap:wrap;justify-content:end}
+.actions .save{color:var(--accent);background:var(--soft)}
+#summary{padding-top:15px;border-top:1px solid var(--line);flex-wrap:wrap}
+#status{font-size:14px;color:var(--text)}
+#zip{font-size:14px;min-height:40px;padding:0 13px}
+#notice:not(:empty){color:var(--warn);margin-bottom:12px}
+dialog{color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:24px;width:min(92%,550px);max-height:92dvh}
+dialog::backdrop{background:#121229a8}
+dialog p{color:var(--text);margin-top:6px}
+h3{font-size:16px;margin-top:20px}
+#compare{width:min(94%,960px)}
+#compare h2{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#viewer{margin:14px 0;position:relative;background:repeating-conic-gradient(#bbb 0 25%,#ddd 0 50%) 0/18px 18px;border-radius:10px;overflow:hidden;--cut:50%}
+#viewer img{width:100%;height:min(56dvh,560px);object-fit:contain;display:block}
+#viewer #before{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#bar{position:absolute;left:var(--cut);top:0;height:100%;width:2px;background:white;box-shadow:0 0 5px #0007;pointer-events:none}
+#bar:after{content:"↔";position:absolute;top:50%;transform:translate(-50%,-50%);background:white;color:#312854;border-radius:50%;padding:4px 10px;font-size:22px}
+#split{opacity:0;position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:ew-resize}
+#viewer:focus-within{outline:3px solid var(--accent)}
+@media(max-width:850px){
+  .grid{grid-template-columns:minmax(0,1fr) 320px;gap:14px}
+  .settings{padding:20px}.actions{width:36px}.thumb{width:48px;height:52px}
+}
+@media(max-width:730px){
+  .grid{grid-template-columns:1fr}.intro{margin:26px 0 20px}.intro p{font-size:14px}
+  .brand{font-size:23px}.brand svg{width:30px;height:30px}nav{height:60px}
+  .tools{gap:6px}.trust{font-size:12px}.divider{margin:0 2px}
+  .stage{padding:9px}#pick{min-height:308px;padding:14px 7px;gap:6px}
+  .art{width:153px}#pick h2{font-size:18px}#pick p{font-size:13px}
+  #browse{margin:9px 0 2px}.settings{gap:16px}.actions{width:auto}
+  #list{max-height:310px;min-height:95px}#queue{padding:6px}
+  li.item{gap:7px}.info{font-size:13px}#queue h2{font-size:16px}
+  dialog{padding:15px}#compare .row{font-size:13px}
+}
+@media(max-width:470px){.actions{width:34px}.tools .trust span,.divider{display:none}.tools{gap:13px}h1{font-size:clamp(22px,6.9vw,30px)}}
+@media(max-height:800px) and (min-width:731px){nav{height:62px}.intro{margin:24px 0 20px}.intro p{margin-top:6px}.settings{gap:15px;padding-block:20px}footer{padding-block:15px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><nav class="wrap">
+  <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#6841e7"/><path d="M9 9l8 8m-8 0h8V9m14 22-8-8m0 8v-8h8" stroke="white" stroke-width="3.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/><circle cx="28" cy="12" r="4" fill="#c7ff9e"/></svg>FitKB</div>
+  <div class="tools"><div class="trust"><i data-icon="shield"></i><span data-t="local"></span></div><span class="divider"></span>
+    <button id="lang"><i data-icon="globe"></i><span></span></button><button class="icon" id="theme"></button>
+  </div>
+</nav></header>
+<main class="wrap">
+  <div class="intro"><h1><b data-t="hero"></b><span><span data-t="target"></span><svg viewBox="0 0 180 12" preserveAspectRatio="none" aria-hidden="true"><path d="M2 10Q70 -7 179 6Q72 3 2 12" fill="#b8a7ff"/></svg></span></h1>
+  <p data-t="sub"></p></div>
+  <div role="alert" id="notice"></div>
+  <div class="grid">
+    <section class="stage card">
+      <input hidden id="files" multiple type="file" accept="image/png,image/jpeg,image/webp">
+      <div id="pick">
+        <svg class="art" viewBox="0 0 270 165" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="sky" x1=".5" y1="0" x2=".5" y2="1"><stop stop-color="#9381ff"/><stop offset="1" stop-color="#f0d8ff"/></linearGradient>
+            <linearGradient id="hills" x1="0" y1=".1" x2="1" y2=".8"><stop stop-color="#7951eb"/><stop offset="1" stop-color="#422ca5"/></linearGradient>
+            <filter id="shade" x="-40%" y="-50%" width="185%" height="220%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#3b2881" flood-opacity=".18"/></filter>
+            <clipPath id="crop"><rect x="66" y="44" width="129" height="86" rx="7"/></clipPath>
+          </defs>
+          <ellipse cx="133" cy="148" rx="88" ry="7" fill="#8774ed" opacity=".13"/>
+          <g transform="rotate(13 158 75)" filter="url(#shade)">
+            <rect x="86" y="20" width="137" height="105" rx="12" fill="#fff" stroke="#d7d6ec"/>
+            <rect x="94" y="28" width="121" height="84" rx="7" fill="#ffd49c"/>
+            <path d="M94 81Q141 48 215 71V105Q215 112 208 112H101Q94 112 94 105Z" fill="#ff996e"/>
+          </g>
+          <g transform="rotate(-9 130 90)" filter="url(#shade)">
+            <rect x="57" y="35" width="147" height="109" rx="13" fill="white" stroke="#dedbf3"/>
+            <g clip-path="url(#crop)">
+              <path fill="url(#sky)" d="M66 44h129v86H66z"/>
+              <circle cx="157" cy="71" r="14" fill="#fff6ba"/>
+              <path d="M64 112L111 68L169 132H64Z" fill="#8770e7"/>
+              <path d="M91 87L111 68L131 90L115 82L110 87L105 82Z" fill="#f0eaff"/>
+              <path d="M65 102Q101 83 148 118L168 133H65Z" fill="#ac9bf8"/>
+              <path d="M66 132Q95 128 132 105T198 85V132Z" fill="url(#hills)"/>
+              <path d="M135 132Q182 110 196 115V132Z" fill="#312273"/>
+            </g>
+          </g>
+          <path d="M40 48q0-14 14-14-14 0-14-14 0 14-14 14 14 0 14 14M224 147q0-10 10-10-10 0-10-10 0 10-10 10 10 0 10 10" fill="#9872ff"/>
+          <circle cx="33" cy="108" r="4" fill="#ffb875"/>
+          <path d="M234 28l6-9m0 19 11-3" stroke="#9475f4" stroke-width="4" stroke-linecap="round"/>
+          <g transform="translate(190 113)" filter="url(#shade)"><circle r="23" fill="#6a42e9" stroke="white" stroke-width="3"/><path d="M-9 0h18M0-9V9" stroke="white" stroke-width="3.5" stroke-linecap="round"/></g>
+        </svg>
+        <h2 data-t="drop"></h2><p class="muted" data-t="paste"></p>
+        <button id="browse" class="primary"><i data-icon="add"></i><span data-t="choose"></span></button>
+        <button id="demo" class="simple" data-t="demo"></button>
+      </div>
+      <div id="queue" hidden>
+        <div class="row"><h2><span data-t="queue"></span><span id="count"></span></h2>
+          <div class="row"><button class="simple" id="more"><i data-icon="plus"></i><span data-t="more"></span></button><button id="clear" class="icon"><i data-icon="trash"></i></button></div>
+        </div>
+        <ul id="list"></ul>
+        <div class="row" id="summary"><span role="status" id="status"></span>
+          <button class="secondary" id="zip" hidden><i data-icon="down"></i><span data-t="zip"></span></button>
+        </div>
+      </div>
+    </section>
+    <section class="settings card">
+      <div class="row"><h2><i data-icon="settings"></i><span data-t="settings"></span></h2><button id="reset"><i data-icon="reset"></i><span data-t="reset"></span></button></div>
+      <div>
+        <label for="limit" data-t="size"></label>
+        <div class="size"><input id="limit" type="number" min="1" max="50000" required step="1" value="200" inputmode="numeric" aria-describedby="error">KB</div>
+        <small id="error" hidden data-t="invalid" role="alert"></small>
+        <div class="group" id="presets"><button>50 KB</button><button>100 KB</button><button>200 KB</button><button>500 KB</button></div>
+      </div>
+      <div><span class="label" data-t="format" id="formatLabel"></span>
+        <div class="group" id="format" role="group" aria-labelledby="formatLabel"><button data-format="jpeg">JPG</button><button data-format="webp">WebP</button></div>
+        <small id="hint"></small>
+      </div>
+      <div><label for="edge" data-t="edge"></label><select id="edge">
+        <option value="0" data-t="auto"></option><option value="-1" data-t="keep"></option>
+        <option value="-2" data-t="exact"></option>
+        <option value="3840">3840 px</option><option value="1920">1920 px</option><option value="1280">1280 px</option><option value="800">800 px</option>
+      </select>
+      <div id="custom" hidden>
+        <div class="row">
+          <label><span data-t="width"></span><input class="size" type="number" inputmode="numeric" min="1" max="4000" required id="width" value="295"></label>
+          <label><span data-t="height"></span><input class="size" type="number" inputmode="numeric" min="1" max="4000" required id="height" value="413"></label>
+        </div>
+        <small class="warn" role="alert" id="badDims" data-t="badDims" hidden></small>
+        <select id="mode"><option value="pad" data-t="pad"></option><option value="crop" data-t="crop"></option></select>
+        <small data-t="resize"></small>
+      </div></div>
+      <button id="start" class="primary"><i data-icon="compress"></i><span></span></button>
+    </section>
+  </div>
+  <footer><button id="help"><i data-icon="help"></i><span data-t="help"></span></button>
+    <a href="https://github.com/598460339-lang/fitkb" target="_blank" rel="noreferrer">GitHub <i data-icon="external"></i></a>
+  </footer>
+</main>
+<dialog id="faq" aria-labelledby="faqTitle"><div class="row"><h2 id="faqTitle" data-t="help"></h2><button class="icon close"><i data-icon="close"></i></button></div>
+  <h3 data-t="q1"></h3><p data-t="a1"></p><h3 data-t="q2"></h3><p data-t="a2"></p>
+  <h3 data-t="q3"></h3><p data-t="a3"></p><h3 data-t="q4"></h3><p data-t="a4"></p>
+</dialog>
+<dialog id="compare" aria-labelledby="filename">
+  <div class="row"><h2 id="filename"></h2><button class="icon close"><i data-icon="close"></i></button></div>
+  <div id="viewer"><img id="after" alt=""><img id="before" alt=""><div id="bar"></div><input id="split" type="range" min="0" max="100" value="50"></div>
+  <div class="row"><span id="left"></span><span class="good" id="right"></span></div><small data-t="slide"></small>
+</dialog>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const icons = {
+  shield:'M12 3l8 3v5q0 7-8 11-8-4-8-11V6z M9 12l2 2 4-5',
+  globe:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20 M12 2q-9 10 0 20 9-10 0-20',
+  moon:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z',
+  sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4',
+  add:'M4 6q0-2 2-2h9M20 11v7q0 2-2 2H6q-2 0-2-2V6m0 10 5-5 5 5 3-3 3 3M19 2v6m-3-3h6',
+  settings:'M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+  reset:'M3 4v6h6 M3 10a9 9 0 1 1 1 7',
+  plus:'M4 12h16M12 4v16',close:'M5 5l14 14M19 5 5 19',
+  trash:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
+  down:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+  compress:'M3 3l7 7m-7 0h7V3M21 21l-7-7m7 0h-7v7',
+  help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2q-2 1-2 3m0 3v.1',
+  external:'M6 18 18 6M7 6h11v11',
+  preview:'M2 12Q12-3 22 12 12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0'
+};
+const icon = key => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[key]+'"/></svg>';
+document.querySelectorAll('[data-icon]').forEach(el => el.outerHTML = icon(el.dataset.icon));
+const copy = {
+  title:['按大小压缩图片','Compress by file size'],local:['仅在本机处理','On device'],
+  hero:['把图片压到','Shrink images to '],target:['指定大小','a size limit'],
+  sub:['设定每张图片的大小上限，自动调整画质和尺寸。','Set a limit per image. FitKB adjusts quality and dimensions for you.'],
+  drop:['拖放图片到这里','Drop images here'],paste:['支持 JPG、PNG、WebP，也可以直接粘贴','JPG, PNG or WebP. Pasting works too.'],
+  choose:['选择图片','Choose images'],demo:['试用示例图片','Try a sample'],
+  queue:['图片列表','Images'],more:['添加','Add'],clear:['清空列表','Clear list'],
+  settings:['压缩设置','Settings'],reset:['重置','Reset'],size:['每张不超过','Maximum per image'],
+  invalid:['请输入 1 到 50000 之间的整数。','Enter a whole number from 1 to 50000.'],
+  format:['输出格式','Output format'],jpeg:['透明区域将填充白色','Transparent areas turn white.'],webp:['保留透明背景','Keeps transparency.'],
+  edge:['输出尺寸','Dimensions'],auto:['自动调整','Automatic'],keep:['保持原尺寸','Keep dimensions'],
+  exact:['指定宽高','Exact dimensions'],width:['宽度 (px)','Width (px)'],height:['高度 (px)','Height (px)'],
+  mode:['适配方式','Fit mode'],pad:['等比缩放，保留全图','Fit with padding'],crop:['居中裁剪，铺满画面','Center crop'],
+  resize:['小图会放大。留边时 JPG 补白，WebP 补透明。','Small images are enlarged. Padding is white in JPG and transparent in WebP.'],
+  badDims:['宽高均需为 1 到 4000 的整数。','Enter whole numbers from 1 to 4000.'],
+  maxEdge:['最长边','Max side'],
+  start:['开始压缩','Compress'],again:['重新压缩','Compress again'],stop:['停止压缩','Stop'],stopping:['正在停止…','Stopping…'],
+  zip:['打包下载 ZIP','Download ZIP'],save:['下载','Download'],preview:['对比预览','Compare'],remove:['移除','Remove'],
+  help:['使用说明','How it works'],theme:['切换明暗模式','Toggle theme'],close:['关闭','Close'],
+  q1:['图片会上传吗？','Do photos leave this device?'],
+  a1:['图片只在当前浏览器中处理。关闭或刷新页面后列表会清空。原图不会被修改。','Images stay in this tab. Reloading or closing it clears the list. Originals stay untouched.'],
+  q2:['大小上限怎么算？','How is the limit measured?'],
+  a2:['按 1 KB = 1000 字节计算。先调整画质，必要时再等比缩小。选择保持原尺寸时，如果无法达标，请提高上限或改为自动调整。','1 KB = 1,000 bytes. Quality is adjusted first, then dimensions as needed. If keeping dimensions fails, raise the limit or try Automatic.'],
+  q3:['支持哪些文件？','Which files work?'],
+  a3:['支持静态 JPG、PNG 和 WebP。动图请先转为静态图。限 40 张，每张 30 MB、5000 万像素以内，合计不超过 200 MB。自动模式最长边最多 8192 px、总像素最多 1600 万。','Use still JPG, PNG or WebP files. Convert animations first. Up to 40 files, 30 MB and 50 MP each, 200 MB total. Automatic output is capped at 8,192 px per side and 16 MP.'],
+  q4:['怎样检查压缩效果？','How do I review results?'],
+  a4:['点击眼睛图标，拖动分隔线查看前后对比。导出时会重新编码，可能出现色差。改动设置会清除已有结果，需要重新压缩。','Click the eye and drag the divider. Re-encoding may change colors. Changing settings clears results, so compress again after an edit.'],
+  slide:['拖动分隔线或用左右方向键对比','Drag the divider or use the arrow keys.'],
+  before:['原图','Original'],after:['压缩后','Result'],wait:['等待压缩','Ready'],running:['正在压缩…','Compressing…'],
+  done:['已完成','Done'],pending:['待处理','Pending'],failed:['失败','Failed'],saved:['节省','Saved'],
+  detail:['尺寸明显缩小，请预览清晰度。','Much smaller dimensions. Check the preview.'],
+  quality:['画质较低，请预览后再下载。','Low quality. Check the preview first.'],
+  larger:['原图已符合大小上限，重新编码后文件变大。','The original fits the limit and is smaller.'],
+  skipped:['仅支持静态 JPG、PNG、WebP，请检查文件格式。','Use still JPG, PNG or WebP images.'],
+  tooMany:['请控制在 40 张以内，每张 ≤ 30 MB，合计 ≤ 200 MB。','Maximum 40 images, 30 MB each, 200 MB total.'],
+  decode:['无法读取，请检查图片是否损坏。','Cannot read image. Check the file.'],
+  big:['像素过多，请先缩小原图。','Too many pixels. Resize the source first.'],
+  animate:['不支持动图，请使用静态图。','Animated image. Use a still image.'],
+  fit:['无法达标，请提高上限或允许缩小尺寸。','Raise the limit or allow resizing.'],
+  encode:['无法编码，请换格式或缩小尺寸。','Try another format or smaller dimensions.'],
+  pack:['打包失败，请单独下载。','ZIP failed. Download individually.'],
+  packing:['正在打包…','Packing…'],busy:['请等当前任务结束再添加。','Wait for this batch before adding images.']
+};
+let lang = navigator.language.toLowerCase().startsWith('zh') ? 0 : 1;
+const t = key => copy[key][lang];
+const kb = n => n >= 1000000 ? +(n/1000000).toFixed(2)+' MB' : +(n/1000).toFixed(2)+' KB';
+const dims = (w,h) => w+' × '+h;
+function label(el,key) {
+  el.title=t(key);
+  el.setAttribute('aria-label',t(key));
+}
+
+// Read bounded header fields before asking the browser to allocate decoded pixels.
+async function inspect(file) {
+  const bytes = new DataView(await file.arrayBuffer());
+  const u8 = i=>bytes.getUint8(i), u16 = i=>bytes.getUint16(i);
+  const u32 = i=>bytes.getUint32(i), le = i=>bytes.getUint32(i,true);
+  const check = (w,h) => {
+    if (!w || !h) throw Error('decode');
+    if (w*h>50000000 || Math.max(w,h)>32768) throw Error('big');
+  };
+  if (bytes.byteLength<12) throw Error('decode');
+  if (u32(0)===0x89504e47 && u32(4)===0x0d0a1a0a) {
+    check(u32(16),u32(20));
+    for (let i=8; i+12<=bytes.byteLength; i+=12+u32(i)) {
+      if (u32(i+4)===0x6163544c) throw Error('animate'); // acTL
+      if (u32(i+4)===0x49444154) break; // IDAT
+    }
+  } else if (u32(0)===0x52494646 && u32(8)===0x57454250) {
+    const u24 = i=>le(i)&0xffffff;
+    for (let i=12;i+8<=bytes.byteLength;) {
+      const kind=u32(i), len=le(i+4), j=i+8;
+      if (kind===0x56503858) { // VP8X
+        if (u8(j)&2) throw Error('animate');
+        check(1+u24(j+4),1+u24(j+7));
+      }
+      if (kind===0x56503820) check(bytes.getUint16(j+6,true)&16383,bytes.getUint16(j+8,true)&16383);
+      if (kind===0x5650384c) check(1+(le(j+1)&16383),1+((le(j+1)>>>14)&16383));
+      if (kind===0x414e494d) throw Error('animate');
+      i=j+len+(len&1);
+    }
+  } else if (u16(0)===0xffd8) {
+    for(let i=2;i+4<bytes.byteLength;) {
+      if(u8(i++)!==255) break;
+      while(i<bytes.byteLength && u8(i)===255) i++;
+      const marker=u8(i++);
+      if(marker===0xda || marker===0xd9) break;
+      if(marker>=0xc0 && marker<=0xcf && ![0xc4,0xc8,0xcc].includes(marker)) {
+        check(u16(i+5),u16(i+3));
+        return;
+      }
+      const length=u16(i);
+      if(length<2) break;
+      i+=length;
+    }
+    throw Error('decode');
+  } else throw Error('skipped');
+}
+
+const canvas = (w,h) => Object.assign(document.createElement('canvas'),{width:w,height:h});
+function encode(c,type,quality) {
+  return new Promise((resolve,reject)=>c.toBlob(b=>{
+    if (b && b.type===type && b.size) resolve(b);
+    else reject(Error('encode'));
+  },type,quality));
+}
+function paint(c,source,white,mode) {
+  const ctx=c.getContext('2d');
+  if (!ctx) throw Error('encode');
+  if (white) {ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height)}
+  ctx.imageSmoothingQuality='high';
+  if(!mode) return ctx.drawImage(source,0,0,c.width,c.height);
+  const fit=mode==='crop'?Math.max:Math.min;
+  const scale=fit(c.width/source.width,c.height/source.height);
+  const w=source.width*scale,h=source.height*scale;
+  ctx.drawImage(source,(c.width-w)/2,(c.height-h)/2,w,h);
+}
+let cancelled=false;
+function checkpoint() { if(cancelled) throw Error('cancel'); }
+
+// Keep a measured, passing candidate even when encoder sizes aren't monotonic.
+async function fitImage(source,{max,format,edge,exact}) {
+  const {width:w,height:h}=source, long=Math.max(w,h);
+  const type='image/'+format;
+  const ceiling=Math.min(1,8192/long,Math.sqrt(16000000/(w*h)));
+  if(edge===-1 && ceiling<1) throw Error('fit');
+  let scale=Math.min(ceiling,edge>0?edge/long:1);
+  const c=canvas(1,1);
+  try {
+    for(let attempt=0;attempt<24;attempt++) {
+      checkpoint();
+      const width=c.width=exact?.width ?? Math.max(1,Math.floor(w*scale));
+      const height=c.height=exact?.height ?? Math.max(1,Math.floor(h*scale));
+      paint(c,source,format==='jpeg',exact?.mode);
+      async function trial(q) {
+        checkpoint();
+        const blob=await encode(c,type,q/100);
+        checkpoint();
+        return {blob,width,height,quality:q};
+      }
+      let low=edge<0 || Math.max(width,height)<=64 ? 1 : 48;
+      let high=96;
+      const top=await trial(high);
+      if(top.blob.size<=max) return top;
+      let best=await trial(low);
+      if(best.blob.size<=max) {
+        while(high-low>1) {
+          const mid=Math.floor((low+high)/2), next=await trial(mid);
+          if(next.blob.size<=max) {low=mid;best=next}
+          else high=mid;
+        }
+        return best;
+      }
+      if(edge<0 || (width===1 && height===1)) break;
+      scale*=Math.min(.88,Math.sqrt(max/best.blob.size)*.97);
+    }
+    throw Error('fit');
+  } finally { c.width=c.height=1 }
+}
+
+// ZIP32 with stored entries. No dependency or second compression of image data.
+const crcTable=Uint32Array.from({length:256},(_,n)=>{
+  for(let bit=0;bit<8;bit++) n=(n>>>1)^((n&1)?0xedb88320:0);
+  return n;
+});
+function nameFor(name,format,index) {
+  const stem=name.replace(/\.[^.]*$/,'').replace(/[\\/:*?"<>|\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,'_').trim();
+  return String(index+1).padStart(2,'0')+'-'+Array.from(stem||'image').slice(0,48).join('')+'-fit.'+(format==='jpeg'?'jpg':'webp');
+}
+async function archive(entries) {
+  const parts=[],directory=[];
+  let offset=0, dirSize=0;
+  const now=new Date();
+  const date=((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate();
+  const time=(now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1);
+  function record(signature,length,fields) {
+    const buf=new DataView(new ArrayBuffer(length));
+    buf.setUint32(0,signature,true);
+    for(const [at,value,bits=16] of fields) buf['setUint'+bits](at,value,true);
+    return buf;
+  }
+  for(const {name,blob} of entries) {
+    const filename=new TextEncoder().encode(name);
+    let crc=0xffffffff;
+    for(const b of new Uint8Array(await blob.arrayBuffer())) crc=(crc>>>8)^crcTable[(crc^b)&255];
+    const base=[[4,20],[6,0x800],[10,time],[12,date],[14,~crc,32],[18,blob.size,32],[22,blob.size,32],[26,filename.length]];
+    parts.push(record(0x04034b50,30,base),filename,blob);
+    directory.push(record(0x02014b50,46,[[4,20],...base.map(([at,...rest])=>[at+2,...rest]),[42,offset,32]]),filename);
+    dirSize+=46+filename.length;
+    offset+=30+filename.length+blob.size;
+  }
+  const end=record(0x06054b50,22,[[8,entries.length],[10,entries.length],[12,dirSize,32],[16,offset,32]]);
+  return new Blob([...parts,...directory,end],{type:'application/zip'});
+}
+let items=[], format='jpeg', busy='', notice='';
+const ready=()=>items.filter(item=>item.result);
+const bytes=()=>Number($('limit').value)*1000;
+const revoke=url=>{if(url) URL.revokeObjectURL(url)};
+function discard(item) {
+  revoke(item.result?.url);
+  item.result=null;
+  item.error=item.inputError||'';
+}
+function release(item) {
+  discard(item);
+  revoke(item.thumb);
+}
+function showNotice(key='') {
+  notice=key;
+  $('notice').textContent=key?t(key):'';
+}
+function save(blob,name) {
+  const a=document.createElement('a');
+  a.download=name;
+  a.href=URL.createObjectURL(blob);
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>revoke(a.href),60000);
+}
+function compare(item) {
+  const {file,result:r}=item;
+  $('filename').textContent=file.name;
+  $('before').src=URL.createObjectURL(file);
+  if($('edge').value==='-2') {
+    const scale=Math.min(($('viewer').parentElement.clientWidth || 900)/r.width,innerHeight*.55/r.height);
+    $('viewer').style.cssText='margin:14px auto;width:'+r.width*scale+'px;max-width:100%;aspect-ratio:'+r.width+'/'+r.height;
+    $('before').style.objectFit=$('mode').value==='pad'?'contain':'cover';
+    $('after').style.height=$('before').style.height='100%';
+  }
+  $('after').src=r.url;
+  $('left').textContent=t('before')+'  '+kb(file.size)+'  '+dims(item.w,item.h);
+  $('right').textContent=t('after')+'  '+kb(r.blob.size)+'  '+dims(r.width,r.height);
+  $('split').value=50;
+  $('split').oninput();
+  $('compare').showModal();
+}
+$('split').oninput=()=>$('viewer').style.setProperty('--cut',$('split').value+'%');
+$('compare').onclose=()=>{
+  for(const id of ['viewer','before','after']) $(id).removeAttribute('style');
+  revoke($('before').src);
+  $('before').removeAttribute('src');
+  $('after').removeAttribute('src');
+};
+function drawRow(item,i) {
+  const row=document.createElement('li');
+  row.className='item';
+  const {file,result:r,error}=item;
+  const pic=document.createElement('img');
+  pic.className='thumb';
+  pic.alt='';
+  if(item.thumb) pic.src=item.thumb;
+  const info=document.createElement('div');
+  info.className='info';
+  const title=document.createElement('b');
+  title.textContent=title.title=file.name;
+  const detail=document.createElement('div');
+  detail.className='muted';
+  detail.textContent=kb(file.size)+(item.w?'  /  '+dims(item.w,item.h):'');
+  const state=document.createElement('div');
+  state.className=error?'warn':r?'good':'muted';
+  state.textContent=error?t(error):r?'→ '+kb(r.blob.size)+'  /  '+dims(r.width,r.height):t(item.active?'running':'wait');
+  info.append(title,detail,state);
+  if(r && (r.quality<30 || r.width<item.w*.4 || r.height<item.h*.4 || r.blob.size>file.size)) {
+    const note=document.createElement('small');
+    note.textContent=t(r.quality<30?'quality':r.blob.size>file.size?'larger':'detail');
+    info.append(note);
+  }
+  const actions=document.createElement('div');
+  actions.className='actions';
+  function action(key,symbol,fn) {
+    const b=document.createElement('button');
+    b.className='icon '+key;
+    b.innerHTML=icon(symbol);
+    label(b,key);
+    b.onclick=fn;
+    b.disabled=!!busy;
+    actions.append(b);
+  }
+  if (r) {
+    action('preview','preview',()=>compare(item));
+    action('save','down',()=>save(r.blob,nameFor(file.name,format,i)));
+  }
+  action('remove','close',()=>{
+    release(item);items.splice(i,1);showNotice();render();
+    ($('list').querySelectorAll('.remove')[Math.min(i,items.length-1)] || $('browse')).focus();
+  });
+  row.append(pic,info,actions);
+  return row;
+}
+function render() {
+  const done=ready(), n=items.length, failed=items.filter(x=>x.error).length;
+  $('pick').hidden=!!n;
+  $('queue').hidden=!n;
+  $('count').textContent=n;
+  $('list').replaceChildren(...items.map(drawRow));
+  const summary=[];
+  if(done.length) {
+    summary.push(t('done')+' '+done.length+'/'+n);
+    const total=done.reduce((s,x)=>s+x.file.size,0);
+    const output=done.reduce((s,x)=>s+x.result.blob.size,0);
+    if(total>output) summary.push(t('saved')+' '+kb(total-output));
+  }
+  if(failed) summary.push(t('failed')+' '+failed);
+  if(n>failed+done.length) summary.push(t('pending')+' '+(n-failed-done.length));
+  $('status').textContent=summary.join(' / ');
+  $('zip').hidden=done.length<2;
+  $('zip').querySelector('span').textContent=t(busy==='zip'?'packing':'zip');
+  for (const b of document.querySelectorAll('.settings button,.settings input,.settings select,#more,#clear,#zip,#demo,#browse')) b.disabled=!!busy;
+  const exact=$('edge').value==='-2';
+  $('custom').hidden=!exact;
+  const validDims=!exact || ($('width').validity.valid && $('height').validity.valid);
+  $('badDims').hidden=validDims;
+  $('error').hidden=$('limit').validity.valid;
+  const valid=$('error').hidden && validDims;
+  $('start').disabled=busy?busy!=='run'||cancelled:!valid||!items.some(x=>!x.inputError);
+  $('start').querySelector('span').textContent=t(busy==='run'?(cancelled?'stopping':'stop'):done.length?'again':'start');
+  for (const p of $('presets').children) p.setAttribute('aria-pressed',parseInt(p.textContent)===Number($('limit').value));
+  for (const f of $('format').children) f.setAttribute('aria-pressed',f.dataset.format===format);
+  $('hint').textContent=t(format);
+}
+function localize() {
+  document.documentElement.lang=lang?'en':'zh-CN';
+  document.title='FitKB — '+t('title');
+  document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t(el.dataset.t));
+  $('lang').querySelector('span').textContent=lang?'中文':'EN';
+  document.querySelector('.trust').title=t('local');
+  $('theme').innerHTML=icon(document.documentElement.classList.contains('dark')?'sun':'moon');
+  for (const id of ['theme','clear','mode']) label($(id),id);
+  for(const opt of $('edge').options) if(+opt.value>0) opt.textContent=t('maxEdge')+' '+opt.value+' px';
+  for (const el of document.querySelectorAll('.close')) label(el,'close');
+  label($('split'),'slide');
+  showNotice(notice);
+  render();
+}
+$('lang').onclick=()=>{lang=1-lang;localize()};
+$('theme').onclick=()=>{document.documentElement.classList.toggle('dark');localize()};
+$('help').onclick=()=>$('faq').showModal();
+document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+function change() { items.forEach(discard);showNotice();render() }
+$('limit').oninput=$('width').oninput=$('height').oninput=$('edge').onchange=$('mode').onchange=change;
+for(const p of $('presets').children) p.onclick=()=>{
+  if(!p.matches('[aria-pressed=true]')) {$('limit').value=parseInt(p.textContent);change()}
+};
+for(const f of $('format').children) f.onclick=()=>{
+  if(format!==f.dataset.format) {format=f.dataset.format;change()}
+};
+$('reset').onclick=()=>{
+  $('limit').value=200;format='jpeg';$('edge').value='0';$('mode').value='pad';
+  $('width').value=295;$('height').value=413;change();
+};
+$('clear').onclick=()=>{items.forEach(release);items=[];showNotice();render();$('browse').focus()};
+
+function add(files) {
+  if (busy) return showNotice('busy');
+  let total=items.reduce((sum,x)=>sum+x.file.size,0);
+  showNotice();
+  for(const file of files) {
+    if(!/^image\/(png|jpeg|webp)$/i.test(file.type) && !(!file.type && /\.(jpe?g|png|webp)$/i.test(file.name))) {
+      showNotice('skipped');continue;
+    }
+    if(items.length>=40 || file.size>30000000 || total+file.size>200000000) {
+      showNotice('tooMany');continue;
+    }
+    total+=file.size;
+    items.push({file});
+  }
+  render();
+  prepareNext();
+}
+$('files').onchange=e=>{add(e.target.files);e.target.value=''};
+$('pick').onclick=e=>{if(!e.target.closest('#demo') && !busy) $('files').click()};
+$('more').onclick=()=>$('files').click();
+document.addEventListener('paste',e=>{
+  if(e.clipboardData.files.length && !document.querySelector('dialog[open]')) {
+    e.preventDefault();add(e.clipboardData.files);
+  }
+});
+document.ondragover=e=>{e.preventDefault();document.body.classList.add('drag')};
+document.ondragleave=e=>{if(!e.relatedTarget) document.body.classList.remove('drag')};
+document.ondrop=e=>{
+  e.preventDefault();document.body.classList.remove('drag');
+  if(!document.querySelector('dialog[open]')) add(e.dataTransfer.files);
+};
+
+// One decode at a time, including when Compress is clicked mid-preview.
+let preparing=null;
+function prepareNext() {
+  if(busy || preparing) return;
+  const item=items.find(x=>!x.thumb && !x.error);
+  if(!item) return;
+  preparing=processItem(item,null).finally(()=>{
+    preparing=null;
+    const i=items.indexOf(item);
+    if(i<0) release(item);
+    else if(!busy) {
+      const row=$('list').children[i];
+      const update=drawRow(item,i);
+      row.querySelector('.thumb').replaceWith(update.querySelector('.thumb'));
+      row.querySelector('.info').replaceWith(update.querySelector('.info'));
+      if(item.error) render();
+    }
+    prepareNext();
+  });
+}
+async function processItem(item,options) {
+  let source;
+  try {
+    if(!item.thumb) await inspect(item.file);
+    checkpoint();
+    source=await createImageBitmap(item.file,{imageOrientation:'from-image'});
+    checkpoint();
+    item.w=source.width;item.h=source.height;
+    if(item.w*item.h>50000000) throw Error('big');
+    if(!item.thumb) {
+      const ratio=Math.min(1,144/Math.max(item.w,item.h));
+      const small=canvas(Math.max(1,Math.round(item.w*ratio)),Math.max(1,Math.round(item.h*ratio)));
+      paint(small,source,false);
+      item.thumb=URL.createObjectURL(await encode(small,'image/png'));
+    }
+    if(!options) return;
+    const r=await fitImage(source,options);
+    checkpoint();
+    if(r.blob.size>options.max) throw Error('fit');
+    item.result={...r,url:URL.createObjectURL(r.blob)};
+  } catch(err) {
+    if(!cancelled) item.error=Object.hasOwn(copy,err.message)?err.message:'decode';
+    if(!item.thumb && item.error) item.inputError=item.error;
+  } finally { source?.close();item.active=false }
+}
+$('start').onclick=async()=>{
+  if(busy==='run') {cancelled=true;render();return}
+  if(busy || !$('limit').reportValidity() || !items.length) return;
+  const options={max:bytes(),format,edge:Number($('edge').value)};
+  if(options.edge===-2) options.exact={width:+$('width').value,height:+$('height').value,mode:$('mode').value};
+  busy='run';cancelled=false;showNotice();render();
+  // When adding more images or resuming, preserve previous successful results.
+  if(items.every(x=>x.result)) items.forEach(discard);
+  try {
+    await preparing;
+    for(const item of items) {
+      if(cancelled) break;
+      if(item.result || item.inputError) continue;
+      discard(item);item.active=true;render();
+      await processItem(item,options);
+    }
+  } finally { busy='';cancelled=false;render();prepareNext() }
+};
+$('zip').onclick=async()=>{
+  if(busy) return;
+  busy='zip';render();
+  try {
+    const entries=items.flatMap((x,i)=>x.result?[{name:nameFor(x.file.name,format,i),blob:x.result.blob}]:[]);
+    save(await archive(entries),'FitKB-'+$('limit').value+'KB.zip');
+  } catch {showNotice('pack')}
+  finally {busy='';render();prepareNext()}
+};
+
+// Original sample: seeded hills and film grain, generated entirely in this tab.
+async function sample() {
+  const c=canvas(1800,1200),ctx=c.getContext('2d');
+  let seed=1337;
+  const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  const gradient=ctx.createLinearGradient(0,0,0,1000);
+  gradient.addColorStop(0,'#6455ba');gradient.addColorStop(.4,'#f9a693');gradient.addColorStop(.8,'#ffda95');
+  ctx.fillStyle=gradient;ctx.fillRect(0,0,1800,1200);
+  ctx.fillStyle='#fff5ce';ctx.beginPath();ctx.arc(1130,475,153,0,Math.PI*2);ctx.fill();
+  ['#dd8182','#ac5c88','#704581','#44356b','#25254c'].forEach((color,i)=>{
+    ctx.beginPath();ctx.moveTo(0,1200);
+    for(let x=0;x<=1800;x++) {
+      const y=485+128*i+100*Math.sin(x/269+i*3)+26*Math.sin(x/69+i)+8*Math.cos(x/17);
+      ctx.lineTo(x,y-random()*(3+i*4));
+    }
+    ctx.lineTo(1800,1200);ctx.fillStyle=color;ctx.fill();
+  });
+  const pixels=ctx.getImageData(0,0,1800,1200);
+  for(let i=0;i<pixels.data.length;i+=4) {
+    const noise=(random()-.5)*25;
+    for(let j=0;j<3;j++) pixels.data[i+j]+=noise;
+  }
+  ctx.putImageData(pixels,0,0);
+  return new File([await encode(c,'image/jpeg',.97)],'Sunset.jpg',{type:'image/jpeg'});
+}
+$('demo').onclick=async()=>{
+  if(busy) return;
+  busy='sample';render();
+  try {const file=await sample();busy='';add([file]);$('start').click()}
+  catch {busy='';showNotice('encode');render()}
+};
+localize();
+</script>
+</body>
+</html>
